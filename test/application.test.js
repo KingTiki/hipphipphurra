@@ -24,6 +24,28 @@ async function start(t) {
   return { app, db, request };
 }
 
+test('Swagger UI redirects, local assets and OpenAPI match the employee API', async t => {
+  const { request } = await start(t);
+  for (const path of ['/api', '/api/', '/api/docs/']) {
+    const docs = await request(path);
+    assert.equal(new URL(docs.url).pathname, '/api/docs');
+    assert.match(await docs.text(), /swagger-ui-bundle.js/);
+  }
+  for (const asset of ['init.js', 'swagger-ui-bundle.js', 'swagger-ui.css']) {
+    const res = await request('/api/docs/' + asset, 'HEAD');
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /^text\/(javascript|css)/);
+  }
+  const spec = await (await request('/api/openapi.json')).json();
+  assert.equal(spec.openapi, '3.1.0');
+  const { post } = spec.paths['/api/employees'];
+  const header = post.parameters.find(p => p.in === 'header');
+  const input = post.requestBody.content['application/json'].example;
+  const res = await request('/api/employees', 'POST', input, { [header.name]: header.schema.default });
+  assert.equal(res.status, 201);
+  assert.deepEqual(Object.keys(await res.json()).sort(), [...spec.components.schemas.Employee.required].sort());
+});
+
 test('employee API creates, lists, changes and deletes persistent Unicode data', async t => {
   const { request } = await start(t);
   let response = await request('/api/employees', 'POST', payload); assert.equal(response.status, 201);

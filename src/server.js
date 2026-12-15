@@ -10,9 +10,14 @@ import { createNotifier } from './notifications.js';
 import { createTransports } from './transports.js';
 import { requestLanguage } from './language.js';
 import { translate } from '../public/i18n.js';
+import { openapi } from './openapi.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const assets = { '/': ['index.html', 'text/html; charset=utf-8'],
+  '/api/docs': ['api-docs.html', 'text/html; charset=utf-8'],
+  '/api/docs/init.js': ['api-docs.js', 'text/javascript; charset=utf-8'],
+  '/api/docs/swagger-ui-bundle.js': ['vendor/swagger-ui/swagger-ui-bundle.js', 'text/javascript; charset=utf-8'],
+  '/api/docs/swagger-ui.css': ['vendor/swagger-ui/swagger-ui.css', 'text/css; charset=utf-8'],
   '/api.js': ['api.js', 'text/javascript; charset=utf-8'],
   '/state.js': ['state.js', 'text/javascript; charset=utf-8'],
   '/dialogs.js': ['dialogs.js', 'text/javascript; charset=utf-8'],
@@ -64,6 +69,13 @@ export function createApplication({ config = loadConfig(), db = openDatabase(con
         if (origin && ![new URL(config.baseUrl).origin, localOrigin, secureOrigin].includes(origin)) {
           throw new InputError('forbidden', 403);
         }
+      }
+      if (['GET', 'HEAD'].includes(req.method)) {
+        if (['/api', '/api/', '/api/docs/'].includes(pathname)) {
+          res.writeHead(302, { Location: '/api/docs' });
+          return res.end();
+        }
+        if (pathname === '/api/openapi.json') return json(res, 200, openapi);
       }
       if (req.method === 'GET' && pathname === '/health') {
         db.raw.prepare('SELECT id FROM employees LIMIT 1').get();

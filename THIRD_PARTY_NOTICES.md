@@ -1,5 +1,14 @@
 # Third-party notices
 
+## Swagger UI
+
+The [vendored browser assets](public/vendor/swagger-ui/) come from
+[swagger-ui-dist 5.36.0](https://www.npmjs.com/package/swagger-ui-dist/v/5.36.0).
+Copyright SmartBear Software Inc. See the [Apache 2.0 license](public/vendor/swagger-ui/LICENSE),
+[NOTICE](public/vendor/swagger-ui/NOTICE) and [bundled component notices](public/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt).
+
+## Project and fonts
+
 The project code, documentation and project illustrations are covered by the
 [MIT license](LICENSE). The font files below are separate works and remain
 under the **SIL Open Font License 1.1 (OFL-1.1)**. The MIT license does not

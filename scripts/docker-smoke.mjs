@@ -39,6 +39,9 @@ try {
     throw new Error(`Container did not become ready. Logs: ${docker(['logs', container])}`);
   }
   await ready();
+  assert.match(await (await fetch(base + '/api')).text(), /swagger-ui-bundle.js/);
+  assert.equal((await fetch(base + '/api/docs/swagger-ui-bundle.js', { method: 'HEAD' })).status, 200);
+  assert.equal((await (await fetch(base + '/api/openapi.json')).json()).openapi, '3.1.0');
   assert.deepEqual(await (await fetch(`${base}/api/employees`)).json(), []);
   const created = await fetch(`${base}/api/employees`, {
     method: 'POST',
