@@ -28,7 +28,7 @@ test('nothing before 08:00 Berlin, then catch up on the same day', async t => {
 test('no birthday means no messages and previous days are never caught up', async t => {
   const { db, sent, clock, build } = setup(t); const tick = build();
   clock.value = new Date('2026-10-29T07:00:00Z');
-  db.queue('2026-10-28', { people: [] });
+  db.queue('2026-10-28');
   await tick(); assert.equal(sent.teams.length, 0);
 });
 test('failures retry at five-minute intervals, up to three attempts', async t => {
@@ -63,4 +63,17 @@ test('weekend birthdays are delivered and disabled Teams stays silent', async t 
   const tick = build(); await tick(); assert.equal(sent.teams.length, 1);
   config.teamsWebhookUrl = ''; clock.value = new Date('2026-10-28T07:00:00Z'); await tick();
   assert.equal(sent.teams.length, 1); assert.equal(db.due('2026-10-28', Date.now()).length, 0);
+});
+
+test('retry skips deleted birthdays and includes newly added people', async t => {
+  const { db, clock, sent, build } = setup(t);
+  await build({ sendTeams: async () => { throw Error('offline'); } })();
+  db.deletePerson(db.listPeople()[0].id);
+  clock.value = new Date('2026-10-28T07:05:00Z');
+  await build()();
+  assert.equal(sent.teams.length, 0);
+  db.addPerson({ name: 'New', day: 28, month: 10, year: null });
+  await build()();
+  assert.deepEqual(sent.teams, [{ people: [{ name: 'New', turningAge: null }] }]);
+  assert.equal('payload' in db.raw.prepare('SELECT * FROM deliveries').get(), false);
 });

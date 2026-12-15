@@ -13,6 +13,10 @@ import { translate } from '../public/i18n.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const assets = { '/': ['index.html', 'text/html; charset=utf-8'],
+  '/api.js': ['api.js', 'text/javascript; charset=utf-8'],
+  '/state.js': ['state.js', 'text/javascript; charset=utf-8'],
+  '/dialogs.js': ['dialogs.js', 'text/javascript; charset=utf-8'],
+  '/render.js': ['render.js', 'text/javascript; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/view-model.js': ['view-model.js', 'text/javascript; charset=utf-8'],
   '/i18n.js': ['i18n.js', 'text/javascript; charset=utf-8'],
@@ -62,7 +66,7 @@ export function createApplication({ config = loadConfig(), db = openDatabase(con
         }
       }
       if (req.method === 'GET' && pathname === '/health') {
-        db.raw.prepare('SELECT 1').get();
+        db.raw.prepare('SELECT id FROM employees LIMIT 1').get();
         return json(res, 200, { status: 'ok' });
       }
       if (req.method === 'GET' && pathname === '/api/config') {
@@ -81,9 +85,17 @@ export function createApplication({ config = loadConfig(), db = openDatabase(con
       const employee = /^\/api\/employees\/([a-f\d-]{36})$/.exec(pathname);
       if (employee && ['PUT', 'DELETE'].includes(req.method)) {
         const id = employee[1];
-        if (!db.getPerson(id)) throw new InputError('deleted', 404);
-        if (req.method === 'DELETE') { db.deletePerson(id); return json(res, 200, { ok: true }); }
-        const person = db.updatePerson(id, validatePerson(await readJson(req), berlinDate(clock())));
+        const input = req.method === 'PUT' ? await readJson(req) : null;
+        // No await between the version check and the synchronous write.
+        const current = db.getPerson(id);
+        if (!current) throw new InputError('deleted', 404);
+        const expected = req.headers['x-expected-updated-at'];
+        if (expected !== undefined && expected !== current.updatedAt) throw new InputError('conflict', 409);
+        if (req.method === 'DELETE') {
+          db.deletePerson(id);
+          return json(res, 200, { ok: true });
+        }
+        const person = db.updatePerson(id, validatePerson(input, berlinDate(clock())));
         return json(res, 200, describeBirthday(person, berlinDate(clock())));
       }
       if (['GET', 'HEAD'].includes(req.method) && pathname === '/calendar.ics') {

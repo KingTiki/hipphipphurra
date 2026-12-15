@@ -82,6 +82,7 @@ export const messages = {
     'error.invalidDay': 'This day does not exist in the selected month.', 'error.futureBirthday': 'The birthday cannot be in the future.',
     'error.jsonExpected': 'JSON is required.', 'error.tooLarge': 'The request is too large.', 'error.invalidJson': 'The request contains invalid JSON.',
     'error.invalidRequest': 'Invalid request.', 'error.forbidden': 'This request is not allowed.',
+    'error.conflict': 'Someone changed this entry. Close this dialog and reopen the entry to review the changes.',
     'error.deleted': 'This entry has already been deleted.', 'error.notFound': 'Nothing was found here.',
     'error.internal': 'Something went wrong. Please try again.',
     calendarTitle: 'Hipphipphurra · Birthdays', calendarBirthday: '🎂 {name}’s birthday',
@@ -144,6 +145,7 @@ export const messages = {
     'error.invalidDay': 'Diesen Tag gibt es im gewählten Monat nicht.', 'error.futureBirthday': 'Der Geburtstag darf nicht in der Zukunft liegen.',
     'error.jsonExpected': 'JSON erwartet.', 'error.tooLarge': 'Die Anfrage ist zu groß.', 'error.invalidJson': 'Die Anfrage enthält ungültiges JSON.',
     'error.invalidRequest': 'Ungültige Anfrage.', 'error.forbidden': 'Diese Anfrage ist nicht erlaubt.',
+    'error.conflict': 'Der Eintrag wurde geändert. Schließe diesen Dialog und öffne den Eintrag erneut, um die Änderungen zu prüfen.',
     'error.deleted': 'Dieser Eintrag wurde bereits gelöscht.', 'error.notFound': 'Hier gibt es leider nichts zu finden.',
     'error.internal': 'Das hat leider nicht geklappt. Bitte versuche es noch einmal.',
     calendarTitle: 'Hipphipphurra · Geburtstage', calendarBirthday: '🎂 {name} hat Geburtstag',
@@ -163,4 +165,4 @@ export const monthNames = (language, format = 'long') => Array.from({ length: 12
   new Intl.DateTimeFormat(localeFor(language), { month: format, timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month, 1))));
 export const birthdayDate = (language, person) => new Intl.DateTimeFormat(localeFor(language), {
   day: 'numeric', month: 'long', timeZone: 'UTC',
-}).format(new Date(Date.UTC(2000, person.month - 1, person.day)));
+}).format(person instanceof Date ? person : new Date(Date.UTC(2000, person.month - 1, person.day)));
