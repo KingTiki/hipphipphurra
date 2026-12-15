@@ -1,5 +1,5 @@
 services:
-  kuchenzeit:
+  hipphipphurra:
     image: ${IMAGE:?Set IMAGE in .env to ghcr.io/owner/repository:latest}
     restart: unless-stopped
     ports:

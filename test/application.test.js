@@ -19,7 +19,7 @@ async function start(t) {
   t.after(() => app.close());
   const base = `http://127.0.0.1:${app.server.address().port}`;
   const request = (path, method = 'GET', body, headers = {}) => fetch(base + path, { method,
-    headers: body === undefined ? headers : { 'Content-Type': 'application/json', 'X-Kuchenzeit': '1', ...headers },
+    headers: body === undefined ? headers : { 'Content-Type': 'application/json', 'X-Hipphipphurra': '1', ...headers },
     body: body === undefined ? undefined : JSON.stringify(body) });
   return { app, db, request };
 }
@@ -40,11 +40,11 @@ test('API rejects invalid dates, cross-origin writes, malformed JSON and oversiz
   const { request, app } = await start(t);
   assert.equal((await request('/api/employees', 'POST', { ...payload, month: 2, day: 31 })).status, 400);
   assert.equal((await request('/api/employees', 'POST', payload, { Origin: 'https://untrusted.invalid' })).status, 403);
-  assert.equal((await request('/api/employees', 'POST', payload, { 'X-Kuchenzeit': '' })).status, 403);
+  assert.equal((await request('/api/employees', 'POST', payload, { 'X-Hipphipphurra': '' })).status, 403);
   assert.equal((await request('/api/employees', 'POST', payload, { 'Content-Type': 'text/plain' })).status, 415);
   assert.equal((await request('/api/employees', 'POST', { ...payload, name: 'a'.repeat(20000) })).status, 413);
   const url = `http://127.0.0.1:${app.server.address().port}/api/employees`;
-  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kuchenzeit': '1' }, body: '{' });
+  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hipphipphurra': '1' }, body: '{' });
   assert.equal(response.status, 400);
 });
 test('removed subscription endpoints and unsubscribe page return 404', async t => {
@@ -106,7 +106,7 @@ test('calendar language is fixed by the subscription URL and also works for HEAD
 });
 
 test('SQLite preserves people and Teams delivery status when reopened', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'kuchenzeit-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hipphipphurra-test-'));
   const path = join(dir, 'data.sqlite'); let db;
   try {
     db = openDatabase(path); const person = db.addPerson(payload);
@@ -119,7 +119,7 @@ test('SQLite preserves people and Teams delivery status when reopened', () => {
 });
 
 test('v1 migration removes old mail data and preserves employees and Teams delivery history', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'kuchenzeit-migration-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hipphipphurra-migration-'));
   const path = join(dir, 'data.sqlite'); let db;
   try {
     db = openDatabase(path);

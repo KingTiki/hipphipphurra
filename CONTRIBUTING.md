@@ -128,12 +128,20 @@ Teams subscriptions are not required.
 
 | Environment | Database |
 | --- | --- |
-| Container | `/data/kuchenzeit.sqlite` |
-| Compose host | `data/kuchenzeit.sqlite` in the project directory |
-| Direct Node execution | `./data/kuchenzeit.sqlite`, configurable through `DATA_DIR` |
+| Container | `/data/hipphipphurra.sqlite` |
+| Compose host | `data/hipphipphurra.sqlite` in the project directory |
+| Direct Node execution | `./data/hipphipphurra.sqlite`, configurable through `DATA_DIR` |
 
-Run a single instance. The `kuchenzeit` service name, database name, calendar event
-IDs, and `X-Kuchenzeit` API header remain stable for existing installations.
+Run a single instance. When upgrading from a differently named service, stop and
+remove the old container first and back up the entire data directory. Before
+starting the new service, rename the previous SQLite file to `hipphipphurra.sqlite`
+and any matching `-wal` and `-shm` files to use the same new base name. Do not
+overwrite an existing database. If the new filename is missing at startup, the
+app creates an empty database instead of opening the previous one.
+
+Update API clients to send `X-Hipphipphurra: 1`. Calendar UIDs now end in
+`@hipphipphurra`; recreate the subscription if your client shows duplicates.
+
 Migrations run automatically at startup.
 
 ### Reminders
@@ -219,7 +227,7 @@ SQLite and its scheduler.
 | GET / HEAD | `/calendar.ics?lang=en` | Calendar feed in English; use `de` for German |
 | GET | `/health` | Health check |
 
-Writes require `Content-Type: application/json` and `X-Kuchenzeit: 1`.
+Writes require `Content-Type: application/json` and `X-Hipphipphurra: 1`.
 Example: `{ "name": "Alex Example", "day": 15, "month": 6, "year": null }`.
 Send `Accept-Language: de` or `en` for localized error messages. For calendars,
 an explicit supported `lang` query parameter takes precedence over the header.

@@ -13,7 +13,7 @@ export function loadConfig(env = process.env) {
   }
   const teamsLanguage = env.TEAMS_LANGUAGE || 'de';
   if (!['en', 'de'].includes(teamsLanguage)) throw new Error('TEAMS_LANGUAGE must be en or de.');
-  return { port, host: env.HOST || '0.0.0.0', baseUrl, dbPath: resolve(env.DATA_DIR || 'data', 'kuchenzeit.sqlite'),
+  return { port, host: env.HOST || '0.0.0.0', baseUrl, dbPath: resolve(env.DATA_DIR || 'data', 'hipphipphurra.sqlite'),
     teamsWebhookUrl: env.TEAMS_WEBHOOK_URL || '', teamsLanguage,
   };
 }

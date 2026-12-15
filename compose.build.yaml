@@ -1,5 +1,5 @@
 services:
-  kuchenzeit:
+  hipphipphurra:
     build: .
     restart: unless-stopped
     ports:

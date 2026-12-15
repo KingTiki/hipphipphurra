@@ -53,7 +53,7 @@ export function createApplication({ config = loadConfig(), db = openDatabase(con
       const { pathname } = url;
       if (pathname === '/calendar.ics') language = requestLanguage(req.headers['accept-language'], url.searchParams.get('lang'));
       if (!['GET', 'HEAD'].includes(req.method)) {
-        if (req.headers['x-kuchenzeit'] !== '1') throw new InputError('invalidRequest', 403);
+        if (req.headers['x-hipphipphurra'] !== '1') throw new InputError('invalidRequest', 403);
         const origin = req.headers.origin;
         const localOrigin = `http://${req.headers.host}`;
         const secureOrigin = `https://${req.headers.host}`;

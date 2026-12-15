@@ -26,7 +26,7 @@ try {
   await ready();
   assert.deepEqual(await (await fetch(`${base}/api/employees`)).json(), []);
   const created = await fetch(`${base}/api/employees`, { method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Kuchenzeit': '1' },
+    headers: { 'Content-Type': 'application/json', 'X-Hipphipphurra': '1' },
     body: JSON.stringify({ name: 'Docker Test', day: 17, month: 5, year: null }) });
   assert.equal(created.status, 201);
   const person = await created.json();
