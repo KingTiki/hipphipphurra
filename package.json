@@ -1,6 +1,5 @@
 {
   "name": "hipphipphurra",
-  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "A small bilingual birthday directory for your team, without frameworks.",
