@@ -16,7 +16,9 @@ function setup(t, instant = '2026-10-28T07:00:00Z') {
 test('one Teams card combines all birthdays and persists success', async t => {
   const { db, sent, build } = setup(t);
   db.addPerson({ name: 'Ben', day: 28, month: 10, year: null });
-  await build()(); await build()();
+  await build()();
+  db.listPeople = () => assert.fail('completed deliveries must not read the directory');
+  await build()();
   assert.equal(sent.teams.length, 1);
   assert.equal(sent.teams[0].people.length, 2); assert.equal(sent.teams[0].people[0].turningAge, 36);
 });

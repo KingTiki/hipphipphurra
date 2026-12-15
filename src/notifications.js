@@ -5,6 +5,7 @@ export function createNotifier({ db, config, sendTeams, logger = console, now = 
   async function run() {
     const instant = now(); const today = berlinDate(instant);
     if (today.hour < 8 || !config.teamsWebhookUrl) return;
+    if (!db.canSendTeams(today.key, instant.getTime())) return;
     const people = db.listPeople().map(person => describeBirthday(person, today)).filter(person => person.isToday);
     if (!people.length) return;
     db.queue(today.key);

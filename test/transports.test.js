@@ -5,6 +5,23 @@ import { createTransports } from '../src/transports.js';
 
 const payload = { people: [{ name: 'Alex Müller', turningAge: 36 }, { name: 'Ben', turningAge: null }] };
 
+test('test cards use the channel language and contain only fixed test content', async t => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  let card;
+  globalThis.fetch = async (_, options) => {
+    card = JSON.parse(options.body).attachments[0].content;
+    return new Response(null, { status: 202 });
+  };
+  for (const [teamsLanguage, title] of [['de', 'Testnachricht'], ['en', 'Test message']]) {
+    await createTransports({ teamsLanguage, teamsWebhookUrl: 'https://example.invalid/private',
+      baseUrl: 'https://app.example.org' }).sendTeamsTest();
+    assert.equal(card.body.length, 2);
+    assert.equal(card.body[0].text, 'Hipphipphurra · ' + title);
+    assert.doesNotMatch(JSON.stringify(card), /private/);
+  }
+});
+
 test('Teams transport submits an Adaptive Card to the configured workflow and rejects failures', async t => {
   const originalFetch = globalThis.fetch; t.after(() => { globalThis.fetch = originalFetch; });
   const config = loadConfig({ TEAMS_WEBHOOK_URL: 'https://workflow.example.com/secret', BASE_URL: 'https://app.example.com' });

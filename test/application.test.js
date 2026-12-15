@@ -10,11 +10,11 @@ import { loadConfig } from '../src/config.js';
 const quiet = { info() {}, error() {} };
 const payload = { name: 'Alex Müller 🎂', day: 29, month: 10, year: 1990 };
 
-async function start(t) {
+async function start(t, overrides = {}) {
   const db = openDatabase();
   const config = loadConfig({});
   const app = createApplication({ config, db, logger: quiet, clock: () => new Date('2026-10-28T07:00:00Z'),
-    transports: { sendTeams: async () => {} } });
+    transports: { sendTeams: async () => {} }, ...overrides });
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
   t.after(() => app.close());
   const base = `http://127.0.0.1:${app.server.address().port}`;
@@ -23,6 +23,64 @@ async function start(t) {
     body: body === undefined ? undefined : JSON.stringify(body) });
   return { app, db, request };
 }
+
+test('calendar generation failures never return a successful empty feed', async t => {
+  const { db, request } = await start(t);
+  db.raw.exec('DROP TABLE employees');
+  for (const method of ['GET', 'HEAD']) {
+    const res = await request('/calendar.ics', method);
+    assert.equal(res.status, 500);
+    assert.match(res.headers.get('content-type'), /^application\/json/);
+    if (method === 'GET') assert.equal((await res.json()).code, 'internal');
+  }
+});
+
+test('employee writes accept JSON parameters but not media types with a JSON prefix', async t => {
+  const { request } = await start(t);
+  for (const [type, status] of [['Application/JSON; charset=utf-8', 201], ['application/jsonp', 415], ['application/json-patch+json', 415]]) {
+    assert.equal((await request('/api/employees', 'POST', payload, { 'Content-Type': type })).status, status);
+  }
+});
+
+test('Teams tests require the write header and configured webhook', async t => {
+  const { request } = await start(t);
+  assert.equal((await request('/api/teams/test', 'POST')).status, 403);
+  const response = await request('/api/teams/test', 'POST', undefined, { 'X-Hipphipphurra': '1' });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, 'teamsDisabled');
+});
+
+test('Teams tests are rate limited, redact failures and leave daily reminders intact', async t => {
+  let now = Date.parse('2026-10-29T08:00:00Z');
+  let tests = 0;
+  let reminders = 0;
+  const { app, db, request } = await start(t, {
+    config: loadConfig({ TEAMS_WEBHOOK_URL: 'https://example.invalid/private' }),
+    clock: () => new Date(now),
+    transports: {
+      async sendTeamsTest(...args) {
+        assert.deepEqual(args, []);
+        if (++tests === 2) throw Error('private');
+      },
+      async sendTeams() { reminders++; },
+    },
+  });
+  db.addPerson(payload);
+  const send = () => request('/api/teams/test', 'POST', undefined, { 'X-Hipphipphurra': '1' });
+  assert.equal((await send()).status, 200);
+  const limited = await send();
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get('retry-after'), '60');
+  now += 60000;
+  const failure = await send();
+  assert.equal(failure.status, 502);
+  assert.doesNotMatch(await failure.text(), /private/);
+  assert.equal((await send()).status, 429);
+  assert.equal(tests, 2);
+  assert.equal(db.raw.prepare('SELECT count(*) AS n FROM deliveries').get().n, 0);
+  await app.tick();
+  assert.equal(reminders, 1);
+});
 
 test('Swagger UI redirects, local assets and OpenAPI match the employee API', async t => {
   const { request } = await start(t);

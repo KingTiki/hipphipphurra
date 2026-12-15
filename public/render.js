@@ -49,6 +49,8 @@ export function message(selector, error) {
   element.classList.toggle('error', Boolean(error));
 }
 
+let lastDirectoryHtml;
+
 export function render() {
   const months = monthNames(state.language);
   const currentMonth = state.config
@@ -107,7 +109,7 @@ export function render() {
     locale: localeFor(state.language),
   });
   $('#directory-count').textContent = counted('employee', filtered.length);
-  $('#directory').innerHTML = filtered.length
+  const html = filtered.length
     ? months
         .map((month, index) => {
           const people = filtered
@@ -126,6 +128,16 @@ export function render() {
         })
         .join('')
     : `<div class="directory-empty">${icon(state.search ? 'search' : 'calendar')}<strong>${t(state.search ? 'noSearchResults' : state.people.length ? 'noMonthResults' : 'noEmployees')}</strong>${t(state.search ? 'searchHint' : state.people.length ? 'monthHint' : 'emptyHint')}</div>`;
+  if (html === lastDirectoryHtml) return;
+  const directory = $('#directory');
+  const focused = directory.contains(document.activeElement) ? document.activeElement : null;
+  directory.innerHTML = html;
+  lastDirectoryHtml = html;
+  if (focused) {
+    const action = focused.dataset.edit ? 'edit' : 'delete';
+    const button = directory.querySelector(`[data-${action}="${focused.dataset[action]}"]`);
+    (button || $('#search')).focus({ preventScroll: true });
+  }
 }
 
 export function renderChannels() {
