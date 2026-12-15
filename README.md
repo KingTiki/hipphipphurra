@@ -47,11 +47,15 @@ and [SECURITY.md](SECURITY.md) for supported versions and vulnerability reportin
 
 ## Documentation
 
+Open [Swagger UI](http://localhost:3000/api) on a local installation to explore the API.
+“Try it out” uses the running server and changes real data.
+
 [Configuration](docs/configuration.md) | [Operations and backups](docs/operations.md) | [Calendar and Teams](docs/integrations.md) | [API](docs/api.md) | [Releases](docs/releases.md)
 
 ## Licenses
 
 - Project code and graphics: [MIT](LICENSE).
+- Swagger UI: [Apache 2.0](public/vendor/swagger-ui/LICENSE).
 - Bricolage Grotesque and DM Sans: SIL Open Font License 1.1.
   Sources and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

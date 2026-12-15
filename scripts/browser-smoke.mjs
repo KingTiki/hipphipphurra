@@ -46,6 +46,26 @@ try {
   await page.click('[data-delete]');
   await page.click('#confirm-delete');
   await page.waitForSelector('[data-edit]', { state: 'detached' });
+  const external = [];
+  const origin = new URL(page.url()).origin;
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin) return route.continue();
+    external.push(url.origin);
+    return route.abort();
+  });
+  await page.goto(origin + '/api');
+  assert.equal(page.url(), origin + '/api/docs');
+  await page.locator('.opblock').first().waitFor();
+  assert.equal(await page.locator('.opblock').count(), 8);
+  const create = page.locator('#operations-Employees-createEmployee');
+  await create.locator('.opblock-summary').click();
+  await create.locator('.try-out__btn').click();
+  const response = page.waitForResponse(r => r.request().method() === 'POST');
+  await create.locator('.execute').click();
+  assert.equal((await response).status(), 201);
+  assert.equal(app.db.listPeople()[0].name, 'Alex Example');
+  assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
   console.log('Browser smoke test passed');
 } finally {

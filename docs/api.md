@@ -1,5 +1,10 @@
 # API
 
+Open `/api` or `/api/docs` on your instance for Swagger UI, or import
+`/api/openapi.json` into an OpenAPI 3.1 client. No CDN or online validator is used.
+**Try it out sends real requests.** Use a test instance for writes. Copy the
+`id` and `updatedAt` from the employee list when editing or deleting a record.
+
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/employees` | Employees with next birthday and age calculations |

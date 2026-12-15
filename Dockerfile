@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
 LABEL org.opencontainers.image.title="Hipphipphurra" \
       org.opencontainers.image.description="Internal employee birthday calendar with Teams reminders" \
-      org.opencontainers.image.licenses="MIT AND OFL-1.1"
+      org.opencontainers.image.licenses="MIT AND OFL-1.1 AND Apache-2.0"
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATA_DIR=/data
 WORKDIR /app
 COPY package.json ./
