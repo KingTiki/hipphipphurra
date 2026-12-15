@@ -21,7 +21,7 @@ export function createCalendar(people, language = 'en') {
     const mm = String(person.month).padStart(2, '0');
     const dd = String(person.day).padStart(2, '0');
     const leapDay = person.month === 2 && person.day === 29;
-    lines.push('BEGIN:VEVENT', `UID:${person.id}@kuchenzeit`,
+    lines.push('BEGIN:VEVENT', `UID:${person.id}@hipphipphurra`,
       `DTSTAMP:${compact(person.updatedAt)}`, `LAST-MODIFIED:${compact(person.updatedAt)}`,
       `DTSTART;VALUE=DATE:2000${mm}${dd}`, 'DURATION:P1D',
       leapDay ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY',

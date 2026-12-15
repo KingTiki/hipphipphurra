@@ -47,7 +47,7 @@ test('invalid dates, types, years and future births are rejected', () => {
 });
 test('calendar uses stable IDs, date-only annual events, CRLF and leap-day policy', () => {
   const result = createCalendar([person, { ...person, id: 'leap', day: 29, month: 2 }]);
-  assert.match(result, /UID:test-id@kuchenzeit/);
+  assert.match(result, /UID:test-id@hipphipphurra/);
   assert.match(result, /DTSTART;VALUE=DATE:20001028/);
   assert.match(result, /RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1/);
   assert.match(result, /DURATION:P1D/); assert.ok(result.endsWith('END:VCALENDAR\r\n'));

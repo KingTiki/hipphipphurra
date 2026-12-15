@@ -6,11 +6,12 @@ export function createNotifier({ db, config, sendTeams, logger = console, now = 
     const instant = now(); const today = berlinDate(instant);
     if (today.hour < 8 || !config.teamsWebhookUrl) return;
     const people = db.listPeople().map(person => describeBirthday(person, today)).filter(person => person.isToday);
-    if (people.length) db.queue(today.key, { people });
+    if (!people.length) return;
+    db.queue(today.key);
     for (const delivery of db.due(today.key, instant.getTime())) {
       db.attempt(delivery.id, instant.getTime() + 5 * 60000);
       try {
-        await sendTeams(JSON.parse(delivery.payload));
+        await sendTeams({ people: people.map(({ name, turningAge }) => ({ name, turningAge })) });
         db.sent(delivery.id, now().toISOString());
         logger.info(JSON.stringify({ event: 'delivery_sent', channel: 'teams', id: delivery.id, date: today.key }));
       } catch (error) {

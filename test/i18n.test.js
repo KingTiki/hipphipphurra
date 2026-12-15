@@ -84,3 +84,8 @@ test('Teams language defaults to German and only accepts the supported settings'
   assert.equal(loadConfig({ TEAMS_LANGUAGE: 'en' }).teamsLanguage, 'en');
   assert.throws(() => loadConfig({ TEAMS_LANGUAGE: 'fr' }), /TEAMS_LANGUAGE/);
 });
+
+test('actual observance and original leap birthday remain distinct', () => {
+  assert.equal(birthdayDate('de', new Date('2027-02-28')), '28. Februar');
+  assert.equal(birthdayDate('de', { month: 2, day: 29 }), '29. Februar');
+});

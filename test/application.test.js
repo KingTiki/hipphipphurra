@@ -19,7 +19,7 @@ async function start(t) {
   t.after(() => app.close());
   const base = `http://127.0.0.1:${app.server.address().port}`;
   const request = (path, method = 'GET', body, headers = {}) => fetch(base + path, { method,
-    headers: body === undefined ? headers : { 'Content-Type': 'application/json', 'X-Kuchenzeit': '1', ...headers },
+    headers: body === undefined ? headers : { 'Content-Type': 'application/json', 'X-Hipphipphurra': '1', ...headers },
     body: body === undefined ? undefined : JSON.stringify(body) });
   return { app, db, request };
 }
@@ -40,11 +40,11 @@ test('API rejects invalid dates, cross-origin writes, malformed JSON and oversiz
   const { request, app } = await start(t);
   assert.equal((await request('/api/employees', 'POST', { ...payload, month: 2, day: 31 })).status, 400);
   assert.equal((await request('/api/employees', 'POST', payload, { Origin: 'https://untrusted.invalid' })).status, 403);
-  assert.equal((await request('/api/employees', 'POST', payload, { 'X-Kuchenzeit': '' })).status, 403);
+  assert.equal((await request('/api/employees', 'POST', payload, { 'X-Hipphipphurra': '' })).status, 403);
   assert.equal((await request('/api/employees', 'POST', payload, { 'Content-Type': 'text/plain' })).status, 415);
   assert.equal((await request('/api/employees', 'POST', { ...payload, name: 'a'.repeat(20000) })).status, 413);
   const url = `http://127.0.0.1:${app.server.address().port}/api/employees`;
-  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kuchenzeit': '1' }, body: '{' });
+  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hipphipphurra': '1' }, body: '{' });
   assert.equal(response.status, 400);
 });
 test('removed subscription endpoints and unsubscribe page return 404', async t => {
@@ -106,11 +106,11 @@ test('calendar language is fixed by the subscription URL and also works for HEAD
 });
 
 test('SQLite preserves people and Teams delivery status when reopened', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'kuchenzeit-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hipphipphurra-test-'));
   const path = join(dir, 'data.sqlite'); let db;
   try {
     db = openDatabase(path); const person = db.addPerson(payload);
-    db.queue('2026-10-29', { people: [person] });
+    db.queue('2026-10-29');
     const delivery = db.due('2026-10-29', Date.now())[0]; db.sent(delivery.id, new Date().toISOString());
     db.close(); db = openDatabase(path);
     assert.equal(db.listPeople()[0].name, payload.name);
@@ -119,27 +119,79 @@ test('SQLite preserves people and Teams delivery status when reopened', () => {
 });
 
 test('v1 migration removes old mail data and preserves employees and Teams delivery history', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'kuchenzeit-migration-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hipphipphurra-migration-'));
   const path = join(dir, 'data.sqlite'); let db;
   try {
     db = openDatabase(path);
     const person = db.addPerson(payload);
-    db.queue('2026-10-29', { people: [person] });
+    db.queue('2026-10-29');
     const delivery = db.due('2026-10-29', Date.now())[0];
     db.attempt(delivery.id, 12345); db.sent(delivery.id, '2026-10-29T07:00:00.000Z');
-    db.raw.exec(`CREATE TABLE subscriptions (email TEXT, token TEXT);
+    db.raw.exec(`ALTER TABLE deliveries ADD COLUMN payload TEXT NOT NULL DEFAULT 'legacy';
+      CREATE TABLE subscriptions (email TEXT, token TEXT);
       INSERT INTO subscriptions VALUES ('old@example.com', 'old-token');
       INSERT INTO deliveries (date, channel, target, payload) VALUES ('2026-10-29', 'email', 'old@example.com', '{}');
       PRAGMA user_version = 1;`);
     db.close(); db = openDatabase(path);
-    assert.equal(db.raw.prepare('PRAGMA user_version').get().user_version, 2);
+    assert.equal(db.raw.prepare('PRAGMA user_version').get().user_version, 3);
     assert.equal(db.listPeople()[0].id, person.id);
     assert.equal(db.raw.prepare("SELECT name FROM sqlite_schema WHERE name = 'subscriptions'").get(), undefined);
     const rows = db.raw.prepare('SELECT * FROM deliveries').all();
+    assert.equal('payload' in rows[0], false);
     assert.equal(rows.length, 1); assert.equal(rows[0].channel, 'teams');
     assert.equal(rows[0].status, 'sent'); assert.equal(rows[0].attempts, 1);
     assert.equal(rows[0].sentAt, '2026-10-29T07:00:00.000Z');
     db.close(); db = openDatabase(path);
     assert.equal(db.listPeople().length, 1); assert.equal(db.due('2026-10-29', Date.now()).length, 0);
   } finally { db?.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('direct execution is local by default and rejects invalid ports', () => {
+  assert.equal(loadConfig({}).host, '127.0.0.1');
+  assert.equal(loadConfig({ HOST: '0.0.0.0' }).host, '0.0.0.0');
+  for (const PORT of ['0', '-1', '65536', '1.5', 'abc']) {
+    assert.throws(() => loadConfig({ PORT }), /PORT/);
+  }
+  assert.equal(loadConfig({ PORT: '8080' }).baseUrl, 'http://localhost:8080');
+});
+
+test('health fails if the employee table is unavailable', async t => {
+  const { db, request } = await start(t);
+  db.raw.exec('DROP TABLE employees');
+  assert.equal((await request('/health')).status, 500);
+});
+
+test('v2 pending delivery survives migration and restart without personal data', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'reminder-'));
+  const path = join(dir, 'data.sqlite');
+  const db = openDatabase(path);
+  db.queue('2026-10-29');
+  db.attempt(db.due('2026-10-29', 0)[0].id, 300000);
+  db.raw.exec("ALTER TABLE deliveries ADD COLUMN payload TEXT NOT NULL DEFAULT 'private'; PRAGMA user_version = 2;");
+  db.close();
+  const reopened = openDatabase(path);
+  t.after(() => { reopened.close(); rmSync(dir, { recursive: true, force: true }); });
+  assert.equal(reopened.due('2026-10-29', 299999).length, 0);
+  const [delivery] = reopened.due('2026-10-29', 300000);
+  assert.equal(delivery.attempts, 1);
+  assert.equal('payload' in delivery, false);
+});
+
+test('stale edits and deletes cannot overwrite a more recent change', async t => {
+  const { request } = await start(t);
+  const created = await (await request('/api/employees', 'POST', payload)).json();
+  const url = '/api/employees/' + created.id;
+  const headers = { 'X-Expected-Updated-At': created.updatedAt };
+  const updated = await (await request(url, 'PUT', { ...payload, name: 'New' }, headers)).json();
+  assert.ok(updated.updatedAt > created.updatedAt);
+  for (const method of ['PUT', 'DELETE']) {
+    const response = await request(url, method, payload, headers);
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, 'conflict');
+  }
+  assert.equal((await (await request('/api/employees')).json())[0].name, 'New');
+  const removed = await request(url, 'DELETE', undefined, {
+    'X-Hipphipphurra': '1', 'X-Expected-Updated-At': updated.updatedAt,
+  });
+  assert.equal(removed.status, 200);
 });
