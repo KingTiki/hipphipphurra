@@ -9,17 +9,10 @@ and German, with automatic browser language detection.
 ## Docker Compose setup
 
 Download [compose.yaml](compose.yaml) and [.env.example](.env.example).
-Save the example as `.env` and set the image address:
-
-```dotenv
-IMAGE=ghcr.io/your-account/your-repository:latest
-BASE_URL=http://localhost:3000
-TEAMS_WEBHOOK_URL=
-TEAMS_LANGUAGE=de
-```
-
-Use lowercase account and repository names. `latest` follows the most recently
-published stable release. `TEAMS_WEBHOOK_URL` is optional.
+The default image is `ghcr.io/kingtiki/hipphipphurra:latest` (Linux/amd64).
+It requires a published stable release. To pin a version or configure Teams,
+save the example as `.env` and uncomment the settings you need.
+For a local build see [development](CONTRIBUTING.md#development).
 
 On Linux, prepare the data directory before the first start:
 
@@ -49,8 +42,12 @@ If it is exposed, replace the URL in the Teams workflow and update the
 configuration. Deleting it from a file does not remove it from published Git commits.
 
 Do not upload real employee data, the data directory, or backups to the repository.
-See [CONTRIBUTING.md](CONTRIBUTING.md#updates-and-backups) for updates and backups,
+See [Operations](docs/operations.md#updates-and-backups) for updates and backups,
 and [SECURITY.md](SECURITY.md) for supported versions and vulnerability reporting.
+
+## Documentation
+
+[Configuration](docs/configuration.md) | [Operations and backups](docs/operations.md) | [Calendar and Teams](docs/integrations.md) | [API](docs/api.md) | [Releases](docs/releases.md)
 
 ## Licenses
 
