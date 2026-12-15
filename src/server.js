@@ -34,7 +34,8 @@ const assets = { '/': ['index.html', 'text/html; charset=utf-8'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'] };
 
 async function readJson(req) {
-  if (!req.headers['content-type']?.startsWith('application/json')) throw new InputError('jsonExpected', 415);
+  const mediaType = req.headers['content-type']?.split(';', 1)[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') throw new InputError('jsonExpected', 415);
   const chunks = []; let length = 0;
   for await (const chunk of req) {
     length += chunk.length;
@@ -50,6 +51,7 @@ export function createApplication({ config = loadConfig(), db = openDatabase(con
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(value));
   };
+  let nextTeamsTestAt = 0;
   const server = createServer(async (req, res) => {
     let language = requestLanguage(req.headers['accept-language']);
     res.setHeader('Vary', 'Accept-Language');
@@ -85,6 +87,22 @@ export function createApplication({ config = loadConfig(), db = openDatabase(con
         return json(res, 200, { teamsEnabled: Boolean(config.teamsWebhookUrl),
           calendarUrl: `${config.baseUrl}/calendar.ics`, timeZone: 'Europe/Berlin', today: berlinDate(clock()).key });
       }
+      if (req.method === 'POST' && pathname === '/api/teams/test') {
+        if (!config.teamsWebhookUrl) throw new InputError('teamsDisabled', 503);
+        const now = clock().getTime();
+        if (now < nextTeamsTestAt) {
+          res.setHeader('Retry-After', Math.ceil((nextTeamsTestAt - now) / 1000));
+          throw new InputError('teamsCooldown', 429);
+        }
+        // Reserve before awaiting the webhook so concurrent requests cannot send twice.
+        nextTeamsTestAt = now + 60000;
+        try {
+          await transports.sendTeamsTest();
+        } catch {
+          throw new InputError('teamsFailed', 502);
+        }
+        return json(res, 200, { ok: true });
+      }
       if (req.method === 'GET' && pathname === '/api/employees') {
         const today = berlinDate(clock());
         return json(res, 200, db.listPeople().map(person => describeBirthday(person, today))
@@ -111,10 +129,11 @@ export function createApplication({ config = loadConfig(), db = openDatabase(con
         return json(res, 200, describeBirthday(person, berlinDate(clock())));
       }
       if (['GET', 'HEAD'].includes(req.method) && pathname === '/calendar.ics') {
+        const calendar = createCalendar(db.listPeople(), language);
         res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-cache',
           'Content-Language': language,
           'Content-Disposition': 'inline; filename="hipphipphurra.ics"' });
-        return res.end(req.method === 'HEAD' ? undefined : createCalendar(db.listPeople(), language));
+        return res.end(req.method === 'HEAD' ? undefined : calendar);
       }
       if (['GET', 'HEAD'].includes(req.method) && assets[pathname]) {
         const [file, type] = assets[pathname];

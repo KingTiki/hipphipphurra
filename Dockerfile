@@ -10,6 +10,8 @@ RUN mkdir /data && chown node:node /data
 COPY --chown=node:node src ./src
 COPY --chown=node:node public ./public
 USER node
+ARG APP_VERSION
+ENV APP_VERSION=${APP_VERSION}
 VOLUME ["/data"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

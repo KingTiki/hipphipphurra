@@ -51,6 +51,10 @@ export function openDatabase(path = ':memory:') {
       return this.getPerson(id);
     },
     deletePerson: id => db.prepare('DELETE FROM employees WHERE id = ?').run(id).changes > 0,
+    canSendTeams(date, now) {
+      const delivery = db.prepare("SELECT status, attempts, nextAttemptAt FROM deliveries WHERE date = ? AND channel = 'teams' AND target = 'channel'").get(date);
+      return !delivery || (delivery.status === 'pending' && delivery.attempts < 3 && delivery.nextAttemptAt <= now);
+    },
     queue(date) {
       db.prepare("INSERT OR IGNORE INTO deliveries (date, channel, target) VALUES (?, 'teams', 'channel')")
         .run(date);

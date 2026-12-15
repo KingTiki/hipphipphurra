@@ -85,7 +85,8 @@ export const openapi = {
   openapi: '3.1.0',
   info: {
     title: 'Hipphipphurra API',
-    version: '1.1.0',
+    // Published images use the release tag; source builds report the API revision.
+    version: process.env.APP_VERSION || '1.1.1',
     description:
       '**Try it out uses live data.** Anyone with access can read, change or delete entries. Use a test instance for experiments. All dates use Europe/Berlin.',
   },
@@ -146,6 +147,30 @@ export const openapi = {
         },
       },
     },
+    '/api/teams/test': {
+      post: {
+        tags: ['Server'],
+        operationId: 'testTeams',
+        summary: 'Send a real test message to the configured Teams channel',
+        description:
+          'Sends a fixed card without employee data. One attempt per minute per server, independent of birthday reminders. No request body.',
+        parameters: [language, writeHeader],
+        responses: {
+          200: response(
+            'Webhook accepted the message; verify delivery in Teams',
+            { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean', const: true } } },
+            { ok: true },
+          ),
+          ...writeErrors,
+          429: {
+            ...error('teamsCooldown', 'Wait before testing again.'),
+            headers: { 'Retry-After': { description: 'Seconds remaining', schema: { type: 'integer' } } },
+          },
+          502: error('teamsFailed', 'Webhook delivery could not be confirmed.'),
+          503: error('teamsDisabled', 'No Teams webhook configured.'),
+        },
+      },
+    },
     '/calendar.ics': {
       parameters: [
         language,
@@ -173,7 +198,10 @@ export const openapi = {
         tags: ['Calendar'],
         operationId: 'getCalendarHeaders',
         summary: 'Inspect calendar headers',
-        responses: { 200: { description: 'Calendar metadata without a body', headers: calendarHeaders } },
+        responses: {
+          200: { description: 'Calendar metadata without a body', headers: calendarHeaders },
+          500: { description: 'Could not generate the calendar' },
+        },
       },
     },
     '/api/config': {

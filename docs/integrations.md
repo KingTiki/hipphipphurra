@@ -24,6 +24,15 @@ In Apple Calendar: **File → New Calendar Subscription**.
 4. Set the HTTPS URL as `TEAMS_WEBHOOK_URL` in `.env`, choose `TEAMS_LANGUAGE`, and
    update the container using Compose.
 
+Test the webhook via the API only: send `POST /api/teams/test` with the header
+`X-Hipphipphurra: 1` and no body, or use **Try it out** in Swagger UI at
+`/api/docs`. This sends a real message to everyone in the configured channel. Check
+the channel: webhook acceptance alone does not guarantee that the workflow posted
+the card. The test uses the channel language and contains no employee data.
+Anyone with access can trigger a real test, including via Swagger UI. The server
+allows one attempt per minute, including failed attempts. Restarting resets this
+limit. Tests do not consume or retry scheduled birthday reminders.
+
 Add another workflow owner to simplify ongoing maintenance. Tenant policies may
 restrict this setup. Everyone in the channel sees the same message; individual
 Teams subscriptions are not required.

@@ -41,7 +41,10 @@ try {
   await ready();
   assert.match(await (await fetch(base + '/api')).text(), /swagger-ui-bundle.js/);
   assert.equal((await fetch(base + '/api/docs/swagger-ui-bundle.js', { method: 'HEAD' })).status, 200);
-  assert.equal((await (await fetch(base + '/api/openapi.json')).json()).openapi, '3.1.0');
+  const spec = await (await fetch(base + '/api/openapi.json')).json();
+  assert.equal(spec.openapi, '3.1.0');
+  if (process.argv[3]) assert.equal(spec.info.version, process.argv[3]);
+  assert.ok(spec.paths['/api/teams/test'].post);
   assert.deepEqual(await (await fetch(`${base}/api/employees`)).json(), []);
   const created = await fetch(`${base}/api/employees`, {
     method: 'POST',
