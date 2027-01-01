@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 LABEL org.opencontainers.image.title="Hipphipphurra" \
       org.opencontainers.image.description="Internal employee birthday calendar with Teams reminders" \
       org.opencontainers.image.licenses="MIT AND OFL-1.1 AND Apache-2.0"
